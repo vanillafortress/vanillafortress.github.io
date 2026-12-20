@@ -4,12 +4,15 @@ import type { RegionKey, ServerDefinition, ServerGroup, ServerRegion } from "./c
 
 export type {
   CommunityDefinition,
+  LiveServerInfo,
   RegionDefinition,
   RegionKey,
   ServerDefinition,
+  ServerInfo,
   ServerGroup,
   ServerLinks,
   ServerRegion,
+  ZestyServerDefinition,
 } from "./core/types";
 
 export { serverDefinitions } from "./definitions";
