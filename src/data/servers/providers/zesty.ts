@@ -19,7 +19,7 @@ export class ZestyServer implements ZestyServerDefinition {
   readonly ip: string;
   readonly country: string;
 
-  #source = "https://zestyjesus.com/status.php";
+  #source = "https://vftf-zesty-status.spark-spoon.workers.dev/zesty-status";
   #index: number;
 
   constructor(info: ServerInfo, index: number) {

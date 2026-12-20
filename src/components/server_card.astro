@@ -13,14 +13,19 @@ type Props = {
 };
 
 const { server, group, regionLabel } = Astro.props;
-const separator = server.ip.lastIndexOf(":");
-const serverHost = server.ip.slice(0, separator);
-const serverPort = server.ip.slice(separator + 1);
-const queryHost = isIP(serverHost)
-  ? serverHost
-  : await lookup(serverHost, { family: 4 }).then(({ address }) => address).catch(() => serverHost);
-const queryAddress = `${queryHost}:${serverPort}`;
-const connectUrl = `steam://connect/${server.ip}`;
+const hasLiveInfo = typeof server.live_info === "function";
+let queryAddress: string | undefined;
+
+if (!hasLiveInfo) {
+  const separator = server.ip.lastIndexOf(":");
+  const serverHost = server.ip.slice(0, separator);
+  const serverPort = server.ip.slice(separator + 1);
+  const queryHost = isIP(serverHost)
+    ? serverHost
+    : await lookup(serverHost, { family: 4 }).then(({ address }) => address).catch(() => serverHost);
+  queryAddress = `${queryHost}:${serverPort}`;
+}
+
 const connectPage = `/connect/${server.slug}/`;
 const country = server.country?.toLowerCase();
 const flagStyle = country
@@ -29,7 +34,7 @@ const flagStyle = country
 const searchText = [
   server.name,
   group,
-  server.ip,
+  ...(hasLiveInfo ? [] : [server.ip]),
   server.region,
   regionLabel,
   country,
@@ -39,6 +44,7 @@ const searchText = [
 <article
   class="server-card"
   data-server-address={queryAddress}
+  data-server-slug={server.slug}
   data-region={server.region}
   data-search={searchText}
   data-status="loading"
@@ -92,10 +98,10 @@ const searchText = [
             <button
               class="server-address",
               type="button",
-              data-copy={`connect ${server.ip}`}
+              data-copy={hasLiveInfo ? undefined : `connect ${server.ip}`}
               aria-label={`Copy connect command for ${server.name}`}
             >
-              {server.ip}
+              {hasLiveInfo ? "Loading..." : server.ip}
             </button>
             <span class="server-meta-separator" aria-hidden="true">&bull;</span>
             <span class="status-head">
