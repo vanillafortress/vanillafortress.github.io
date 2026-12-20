@@ -156,6 +156,12 @@ const serverCount = serverRegions.reduce(
 <p class="server-empty" hidden>No servers match that search.</p>
 
 <script>
+  import {
+    serverDefinitions,
+    type LiveServerInfo,
+    type ServerDefinition,
+  } from "../data/servers";
+
   type ServerBrowserStatus = {
     server: string;
     name: string;
@@ -174,6 +180,10 @@ const serverCount = serverRegions.reduce(
   const historyCacheLifetime = 10 * 60_000;
   const copyResetTimers = new WeakMap<HTMLButtonElement, number>();
   const historyPoints = new WeakMap<HTMLElement, number[]>();
+  const liveInfoRequests = new WeakMap<
+    HTMLElement,
+    Promise<LiveServerInfo | undefined>
+  >();
 
   const setText = (card: HTMLElement, selector: string, value: string) => {
     const target = card.querySelector(selector);
@@ -460,6 +470,57 @@ const serverCount = serverRegions.reduce(
   let activeRegion = "all";
 
   const getServerAddress = (card: HTMLElement) => card.dataset.serverAddress?.toLowerCase();
+  const serversBySlug = new Map<string, ServerDefinition>(
+    serverDefinitions.flatMap((community) =>
+      community.servers.map((server) => [server.slug, server] as [string, ServerDefinition]),
+    ),
+  );
+
+  const resolveLiveServerInfo = (card: HTMLElement) => {
+    const cached = liveInfoRequests.get(card);
+    if (cached) return cached;
+
+    const server = serversBySlug.get(card.dataset.serverSlug ?? "");
+    if (!server?.live_info) return Promise.resolve(undefined);
+
+    const request = server.live_info()
+      .then((liveInfo) => {
+        card.dataset.serverAddress = liveInfo.ip.toLowerCase();
+
+        const addressButton = card.querySelector<HTMLButtonElement>(".server-address");
+        if (addressButton) {
+          addressButton.dataset.copy = liveInfo.live_connect;
+          addressButton.textContent = liveInfo.ip;
+          addressButton.setAttribute(
+            "aria-label",
+            `Copy Steam connect link for ${liveInfo.name}`,
+          );
+        }
+
+        card.dataset.search = [
+          card.dataset.search,
+          liveInfo.name,
+          liveInfo.ip,
+        ].filter(Boolean).join(" ").toLowerCase();
+
+        return liveInfo;
+      })
+      .catch((error) => {
+        console.error(`Could not resolve live info for ${server.name}`, error);
+        const addressButton = card.querySelector<HTMLButtonElement>(".server-address");
+        if (addressButton) {
+          addressButton.textContent = "Unavailable";
+          addressButton.setAttribute(
+            "aria-label",
+            `Live connection info unavailable for ${server.name}`,
+          );
+        }
+        return undefined;
+      });
+
+    liveInfoRequests.set(card, request);
+    return request;
+  };
 
   const isServerStatus = (value: unknown): value is ServerBrowserStatus =>
     isRecord(value) &&
@@ -470,6 +531,7 @@ const serverCount = serverRegions.reduce(
     isNonNegativeNumber(value.maxPlayers);
 
   const loadServerStatuses = async () => {
+    await Promise.all(cards.map(resolveLiveServerInfo));
     const addresses = cards.map(getServerAddress).filter((address): address is string => Boolean(address));
     const url = new URL(`${serverBrowserApi}/servers`);
     url.searchParams.set("ip", addresses.join(","));
@@ -501,6 +563,7 @@ const serverCount = serverRegions.reduce(
   };
 
   const loadServerHistory = async (card: HTMLElement) => {
+    await resolveLiveServerInfo(card);
     const address = getServerAddress(card);
     if (!address) return renderHistoryError(card);
 

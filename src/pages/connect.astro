@@ -1,10 +1,9 @@
 ---
-import { serverDefinitions, type ServerDefinition } from "../data/servers";
+import type { ServerDefinition } from "../data/servers";
 import Layout from "../layouts/default.astro";
 
 type Props = { server?: ServerDefinition; communityName?: string };
 const { server: selectedServer, communityName } = Astro.props;
-const servers = serverDefinitions.flatMap((community) => community.servers);
 const countryCode = selectedServer?.country.toUpperCase();
 const countryName = countryCode
   ? new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode)
@@ -23,7 +22,7 @@ const connectUrl = selectedServer
   connectUrl={connectUrl}
   noindex>
 
-<section class="page-intro">
+<section class="page-intro" data-server-slug={selectedServer?.slug}>
   <h1 id="heading">Redirecting</h1>
   <p class="page-lead" id="message">
     You're being redirected right now.
@@ -37,10 +36,31 @@ const connectUrl = selectedServer
   </div>
 </section>
 
-<script define:vars={{ servers, selectedServer }} is:inline>
+<script>
+  import {
+    serverDefinitions,
+    type LiveServerInfo,
+    type ServerDefinition,
+  } from "../data/servers";
+
+  type ConnectServer = Pick<ServerDefinition, "name" | "ip"> & {
+    slug?: string;
+    live_info?: ServerDefinition["live_info"];
+  };
+
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null;
+
+  const servers: ConnectServer[] = serverDefinitions.flatMap(
+    (community) => community.servers,
+  );
+  const selectedServerSlug = document.querySelector<HTMLElement>(
+    "[data-server-slug]",
+  )?.dataset.serverSlug;
+
   console.log("Connect script loaded");
 
-  async function find_server_by_ip(ip) {
+  async function find_server_by_ip(ip: string): Promise<ConnectServer | null> {
     const server_api = "https://serverbrowser.tf/api/servers?ip=";
     const response = await fetch(`${server_api}${encodeURIComponent(ip)}`);
     console.log("Response:", response)
@@ -49,18 +69,22 @@ const connectUrl = selectedServer
       return null;
     }
 
-    const servers = await response.json();
-    console.log("Servers:", servers)
+    const value: unknown = await response.json();
+    console.log("Servers:", value)
 
-    if (!Array.isArray(servers) || servers.length <= 0) {
-      return undefined;
+    if (
+      !Array.isArray(value) ||
+      value.length === 0 ||
+      !isRecord(value[0]) ||
+      typeof value[0].name !== "string" ||
+      typeof value[0].ip !== "string"
+    ) {
+      return null;
     }
 
-    const server = servers[0];
-
     return {
-      name: server.name,
-      ip: server.ip
+      name: value[0].name,
+      ip: value[0].ip,
     };
   }
 
@@ -68,11 +92,13 @@ const connectUrl = selectedServer
     // Astro wasn't playing nice with top-level awaits in an inline script,
     // so we have to do this. yay.
     console.log("Fetching server_param");
-    const server_param = selectedServer?.slug ?? new URLSearchParams(window.location.search).get("server");
+    const server_param = selectedServerSlug ??
+      new URLSearchParams(window.location.search).get("server");
 
     console.log("Fetching server");
-    let server = servers.find(
-      (server) => server.slug === server_param || server.ip === server_param
+    let server: ConnectServer | null | undefined = servers.find(
+      (candidate) =>
+        candidate.slug === server_param || candidate.ip === server_param,
     );
 
     // as Tored said in the Discord:
@@ -87,29 +113,67 @@ const connectUrl = selectedServer
     if (server) {
       console.log("Server found, updating elements");
 
-      const link = `steam://connect/${server.ip}`;
-      const command = `connect ${server.ip}`;
+      let liveInfo: LiveServerInfo | undefined;
+      if (typeof server.live_info === "function") {
+        try {
+          liveInfo = await server.live_info();
+        } catch (error) {
+          console.error("Could not retrieve live server information", error);
 
-      document.title = `Connect to ${server.name}`;
+          document.title = "Connection info unavailable";
+          const heading = document.querySelector("#heading");
+          if (heading) heading.textContent = "Connection info unavailable";
 
-      document.querySelector("#message").textContent =
-        `You're being redirected to ${server.name} right now.`;
+          const message = document.querySelector("#message");
+          if (message) {
+            message.textContent =
+              "Could not retrieve live connection information. Please try again later.";
+          }
 
-      document.querySelector("#connect").href = link;
-      document.querySelector("#connect").textContent =
-        `Connect to ${server.name}`;
+          document.querySelector("#fallback")?.remove();
+          document.querySelector("#command")?.remove();
+
+          const link = document.querySelector<HTMLAnchorElement>("#connect");
+          if (link) {
+            link.href = "/";
+            link.textContent = "Return to homepage";
+          }
+          return;
+        }
+      }
+
+      const liveServer = liveInfo ?? server;
+      const link = liveInfo?.live_connect ?? `steam://connect/${server.ip}`;
+      const copyText = liveInfo
+        ? liveInfo.live_connect
+        : `connect ${server.ip}`;
+
+      document.title = `Connect to ${liveServer.name}`;
+
+      const message = document.querySelector("#message");
+      if (message) {
+        message.textContent = `You're being redirected to ${liveServer.name} right now.`;
+      }
+
+      const connectLink = document.querySelector<HTMLAnchorElement>("#connect");
+      if (connectLink) {
+        connectLink.href = link;
+        connectLink.textContent = `Connect to ${liveServer.name}`;
+      }
 
       const button = document.querySelector("#command");
 
       if (button instanceof HTMLButtonElement) {
+        if (liveInfo) button.textContent = "Copy Steam Link";
+
         button.addEventListener("click", async () => {
           try {
-            await navigator.clipboard.writeText(command);
+            await navigator.clipboard.writeText(copyText);
 
             button.textContent = "Copied!";
 
             window.setTimeout(() => {
-              button.textContent = "Copy Connect Command";
+              button.textContent = liveInfo ? "Copy Steam Link" : "Copy Connect Command";
             }, 1000);
           } catch (error) {
             console.error("Could not copy connect command", error);
@@ -124,18 +188,22 @@ const connectUrl = selectedServer
 
       document.title = "Server not found!";
 
-      document.querySelector("#heading").textContent
-        = "Server not found!";
+      const heading = document.querySelector("#heading");
+      if (heading) heading.textContent = "Server not found!";
 
-      document.querySelector("#message").textContent
-        = "The server you're trying to connect to doesn't exist.";
+      const message = document.querySelector("#message");
+      if (message) {
+        message.textContent = "The server you're trying to connect to doesn't exist.";
+      }
 
-      document.querySelector("#fallback").remove();
-      document.querySelector("#command").remove();
+      document.querySelector("#fallback")?.remove();
+      document.querySelector("#command")?.remove();
 
-      const link = document.querySelector("#connect");
-      link.href = "/";
-      link.textContent = "Return to homepage";
+      const link = document.querySelector<HTMLAnchorElement>("#connect");
+      if (link) {
+        link.href = "/";
+        link.textContent = "Return to homepage";
+      }
     }
   }
 

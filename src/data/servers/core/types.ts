@@ -11,12 +11,24 @@ export type ServerLinks = {
   website?: string;
 };
 
-export type ServerDefinition = {
+export type ServerInfo = {
   name: string;
   slug: string
   region: RegionKey;
   ip: string;
   country: string;
+};
+
+export type LiveServerInfo = ServerInfo & {
+  live_connect: string;
+};
+
+export type ServerDefinition = ServerInfo & {
+  live_info?: () => Promise<LiveServerInfo>;
+};
+
+export type ZestyServerDefinition = ServerInfo & {
+  live_info: () => Promise<LiveServerInfo>;
 };
 
 export type CommunityDefinition = {
