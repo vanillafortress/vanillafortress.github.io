@@ -85,10 +85,35 @@ npm run build
 | `name` | Yes | Display name with no leading or trailing whitespace. |
 | `slug` | Yes | Name used for the `server` parameter in the [connect page.](../../pages/connect.astro) |
 | `region` | Yes | One of `eu`, `na`, `sa`, `asia`, `oce`, `af`, or `me`. |
-| `ip` | Yes | Unique address in `host:port` format. Bracketed IPv6 is supported. |
+| `ip` | Yes for static servers | Unique address in `host:port` format. Bracketed IPv6 is supported. `SdrServer` definitions may omit it. |
 | `country` | Yes | Lowercase two-letter country code used for the server flag. |
 | `is_tf2c` | No | Set to `true` if the server is for TF2 Classified. If left empty, it will assume `false`. |
 
 Community names and server addresses must be unique across the directory. Each
 community must contain at least one server. Community links must use HTTP or
 HTTPS.
+
+## Servers using SDR
+
+For servers that use SDR to mask their IP, use `SdrServer`.
+
+```ts
+import type { CommunityDefinition } from "../core/types";
+import { SdrServer } from "../providers/sdr";
+
+export default {
+  name: "Example Community",
+  servers: [
+    new SdrServer({
+      name: "Example Server EU",
+      slug: "example-server-eu",
+      region: "eu",
+      country: "de",
+    }, "example-server-vftf-eu"),
+  ],
+} satisfies CommunityDefinition;
+```
+
+The tag is passed as the second argument and stored privately. An IP may be
+included in the server details if one is useful as a fallback, but the live
+lookup supplies the address used for status, history, and connecting.

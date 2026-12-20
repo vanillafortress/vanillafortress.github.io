@@ -12,6 +12,7 @@ export type {
   ServerGroup,
   ServerLinks,
   ServerRegion,
+  SdrServerDefinition,
   ZestyServerDefinition,
 } from "./core/types";
 

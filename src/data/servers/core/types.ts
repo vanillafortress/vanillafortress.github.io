@@ -31,6 +31,10 @@ export type ZestyServerDefinition = ServerInfo & {
   live_info: () => Promise<LiveServerInfo>;
 };
 
+export type SdrServerDefinition = ServerInfo & {
+  live_info: () => Promise<LiveServerInfo>;
+};
+
 export type CommunityDefinition = {
   name: string;
   links?: ServerLinks;
