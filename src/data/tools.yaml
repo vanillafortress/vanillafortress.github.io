@@ -1,19 +1,14 @@
-- name: FastPath Removal Mod
-  description: |
-    FastPath is one of the scummiest server networks in Valve multiplayer games.
-    Although the mod is a bit outdated, it will remove almost all FastPath spoofed servers
-    from the browser.
-  link: https://gamebanana.com/mods/download/289337#FileInfo_1351019
+#- name: FastPath Removal Mod
+#  description: |
+#    FastPath is one of the scummiest server networks in Valve multiplayer games.
+#    Although the mod is a bit outdated, it will remove almost all FastPath spoofed servers
+#    from the browser.
+#  link: https://gamebanana.com/mods/download/289337#FileInfo_1351019
 
-- name: Server Browser
+- name: Tored's Server Browser
   description: |
     A powerful recreation of TF2's server browser, with plenty of improvements and filters.
   link: https://theothertored.github.io/tf2-server-browser/
-
-- name: Cosmetic Remover Tool
-  description: |
-    This tool lets you pick and choose cosmetics to keep or remove. Remove all cosmetics to recreate the No Hats mod!
-  link: https://gamebanana.com/tools/20969
 
 - name: Mastercomfig Quickplay
   description: |
@@ -24,3 +19,13 @@
   description: |
     Fixes to the default HUD, made by the community.
   link: https://github.com/CriticalFlaw/tf2hud-fixes
+
+- name: Cueki's Casual Pre-Loader
+  description: |
+    A tool that allows you to load custom particles, models, etc. on Casual servers.
+  link: https://cueki.github.io/casual-pre-loader/
+
+- name: tfsweep
+  description: |
+    Removes cosmetics, unusual effects, war paints, etc. without compromising on performance unlike other mods.
+  link: https://github.com/Rhgx/tfsweep
