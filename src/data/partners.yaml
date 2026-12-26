@@ -1,0 +1,17 @@
+- name: True Fortress 2012
+  link: https://truefortress2012.com
+  description: |
+    A Sourcemod that reverts the game to how it was before the MvM update, with
+    old weapon stats and even Quickplay! Coming to Steam in March 2027.
+
+- name: Global Retake
+  link: https://globalretake.com
+  description: |
+    A community project to revive CS:GO using a custom game coordinator.
+    Help seed their community servers!
+
+- name: hammer.tf
+  link: https://discord.gg/3zf2puQK7P # no website for hammer.tf
+  description: |
+    A Discord server for mapping in TF2! Contains guides, resources, and a
+    general place to hang out!

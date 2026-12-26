@@ -1,0 +1,46 @@
+---
+import Layout from "../layouts/default.astro";
+import ExternalLink from "../components/external_link.astro";
+import partners from "../data/partners.yaml";
+
+type Partner = {
+  name: string;
+  link: string;
+  description: string;
+};
+
+const partner_list = partners as Partner[];
+const get_domain = (link: string) => new URL(link).hostname.replace(/^www\./, "");
+// why the hell do js/ts functions look like variables bro it genuinely throws me off
+// so much -spark
+---
+
+<Layout
+  title="Partners | VFTF"
+  description="Vanilla Fortress's partners!">
+
+  <section class="page-intro">
+    <h1>Partners</h1>
+    <p class="page-lead">
+      Our partners and where to find them can be found below.
+    </p>
+  </section>
+
+  <section class="tools-list-grid" aria-label="Partners">
+    {/* we're reusing a lot of the tools-related classes so i don't have to touch the CSS -spark */}
+    {partner_list.map((item) => (
+      <article class="question tool-entry">
+        <h3>{item.name}</h3>
+        <p>{item.description}</p>
+
+        <div class="links">
+          <ExternalLink href={item.link}>
+            Open<span class="visually-hidden"> {item.name}</span>
+          </ExternalLink>
+          <span class="tool-domain">{get_domain(item.link)}</span>
+        </div>
+      </article>
+    ))}
+  </section>
+
+</Layout>
