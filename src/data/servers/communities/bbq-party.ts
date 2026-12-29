@@ -5,6 +5,7 @@ export default {
   links: {
     steam: "https://steamcommunity.com/groups/BBQ_Partygoers",
     discord: "https://discord.gg/h3wker9tfF",
+    website: "https://bbqparty.tf",
   },
   servers: [
     {
