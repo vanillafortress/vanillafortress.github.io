@@ -88,7 +88,7 @@ const connectUrl = selectedServer
     };
   }
 
-  async function main() { 
+  async function main() {
     // Astro wasn't playing nice with top-level awaits in an inline script,
     // so we have to do this. yay.
     console.log("Fetching server_param");
@@ -144,9 +144,7 @@ const connectUrl = selectedServer
 
       const liveServer = liveInfo ?? server;
       const link = liveInfo?.live_connect ?? `steam://connect/${server.ip}`;
-      const copyText = liveInfo
-        ? liveInfo.live_connect
-        : `connect ${server.ip}`;
+      const copyText = `connect ${liveServer.ip}`;
 
       document.title = `Connect to ${liveServer.name}`;
 
@@ -164,8 +162,6 @@ const connectUrl = selectedServer
       const button = document.querySelector("#command");
 
       if (button instanceof HTMLButtonElement) {
-        if (liveInfo) button.textContent = "Copy Steam Link";
-
         button.addEventListener("click", async () => {
           try {
             await navigator.clipboard.writeText(copyText);
@@ -173,7 +169,7 @@ const connectUrl = selectedServer
             button.textContent = "Copied!";
 
             window.setTimeout(() => {
-              button.textContent = liveInfo ? "Copy Steam Link" : "Copy Connect Command";
+              button.textContent = "Copy Connect Command";
             }, 1000);
           } catch (error) {
             console.error("Could not copy connect command", error);

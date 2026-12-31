@@ -489,11 +489,11 @@ const serverCount = serverRegions.reduce(
 
         const addressButton = card.querySelector<HTMLButtonElement>(".server-address");
         if (addressButton) {
-          addressButton.dataset.copy = liveInfo.live_connect;
+          addressButton.dataset.copy = `connect ${liveInfo.ip}`;
           addressButton.textContent = liveInfo.ip;
           addressButton.setAttribute(
             "aria-label",
-            `Copy Steam connect link for ${liveInfo.name}`,
+            `Copy Connect Command for ${liveInfo.name}`,
           );
         }
 
